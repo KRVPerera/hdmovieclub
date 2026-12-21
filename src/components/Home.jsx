@@ -2,7 +2,7 @@
 import {POSTER_SIZE, IMAGE_BASE_URL} from "../config"
 
 // Components
-import React, {useContext} from 'react';
+import React, {useContext, useEffect, useRef} from 'react';
 import Spinner from "./Spinner"
 import Chip from "@material-ui/core/Chip";
 import Avatar from '@material-ui/core/Avatar';
@@ -14,6 +14,7 @@ import Thumb from "./Thumb"
 import SearchBar from "./SearchBar"
 import Button from "./Button"
 import TrendingBar from "./TrendingBar";
+import GenreFilter from "./GenreFilter";
 
 // Hook
 import {useHomeFetch} from '../hooks/useHomeFetch'
@@ -24,13 +25,36 @@ import {Context} from '../Store'
 
 const Home = () => {
     const [gState] = useContext(Context)
-    const {state: genres, error2} = useMovieGenreFetch()
-    const {state, loading, error, searchTerm, setSearchTerm, setIsLoadingMore, movieCount} = useHomeFetch();
+    const {state: genres} = useMovieGenreFetch()
+    const {
+        state, loading, error, searchTerm, setSearchTerm,
+        genres: selectedGenres, toggleGenre, clearGenres, setIsLoadingMore, movieCount,
+    } = useHomeFetch();
+    const filterRef = useRef(null)
+    const genreKey = selectedGenres.join(',')
+    const previousGenreKey = useRef(genreKey)
 
     const genreMap = genres.genres.reduce(function (result, currentObject) {
         result[currentObject.id] = currentObject.name;
         return result;
     }, {});
+    // e.g. "Action & Comedy"
+    const genreName = selectedGenres.map(id => genreMap[id] || 'Selected').join(' & ')
+
+    // When the filter changes from a pill far down the list, bring the filter row
+    // and the new results into view instead of leaving the user mid-page
+    useEffect(() => {
+        if (previousGenreKey.current === genreKey) return
+        previousGenreKey.current = genreKey
+        const row = filterRef.current
+        if (row && row.getBoundingClientRect().top < 0) row.scrollIntoView({block: 'start'})
+    }, [genreKey])
+
+    const header = searchTerm
+        ? (genreName ? `Search Result in ${genreName}` : 'Search Result')
+        : gState.clubOnState
+            ? `HD Movie Club ${genreName ? genreName + ' ' : ''}Movies : ${movieCount}`
+            : (genreName ? `Popular ${genreName} movies` : 'Popular movies')
 
     if (error) {
         return <div>Something went wrong...</div>
@@ -44,8 +68,9 @@ const Home = () => {
             }
             {!searchTerm && <TrendingBar />}
             <SearchBar setSearchTerm={setSearchTerm} placeholderText="Search Movies" initialValue={searchTerm}/>
-            <Grid
-                header={searchTerm ? 'Search Result' : gState.clubOnState ? `HD Movie Club Movies : ${movieCount}` : 'Popular movies'}>
+            <GenreFilter ref={filterRef} genres={genres.genres} selected={selectedGenres}
+                         onToggle={toggleGenre} onClear={clearGenres}/>
+            <Grid header={header}>
                 {state.results.map((movie) => (
                     <Thumb
                         key={movie.id}
@@ -73,21 +98,35 @@ const Home = () => {
                             color="primary"
                             avatar={<Avatar>R</Avatar>}
                         />
-                        {!error2 && movie.genre_ids && movie.genre_ids.filter((value, index, a) =>
+                        {movie.genre_ids && movie.genre_ids.filter((value, index, a) =>
                             a.indexOf(value) === index && genreMap[value]
-                        ).sort().map((genre) => (
-                            <Chip
-                                key={genre}
-                                label={genreMap[genre]}
-                                color="primary"
-                                className="chip"
-                                size="small"
-                            />
-                        ))}
+                        ).sort().map((genreId) => {
+                            const isSelected = selectedGenres.includes(String(genreId))
+                            return (
+                                <Chip
+                                    key={genreId}
+                                    label={genreMap[genreId]}
+                                    color="primary"
+                                    className={`chip${isSelected ? ' chip-selected' : ''}`}
+                                    size="small"
+                                    clickable
+                                    aria-pressed={isSelected}
+                                    title={isSelected
+                                        ? `Remove ${genreMap[genreId]} from the filter`
+                                        : `Add ${genreMap[genreId]} to the filter`}
+                                    onClick={() => toggleGenre(genreId)}
+                                />
+                            )
+                        })}
 
                     </Thumb>
                 ))}
             </Grid>
+            {!loading && state.page > 0 && state.results.length === 0 && (genreName || searchTerm) && (
+                <p className="no-results">
+                    No {genreName ? genreName + ' ' : ''}movies found{searchTerm ? ` for "${searchTerm}"` : ''}.
+                </p>
+            )}
             {loading && <Spinner/>}
             {state.page < state.total_pages && !loading && (
                 <Button text="Load More" callback={() => setIsLoadingMore(true)}/>

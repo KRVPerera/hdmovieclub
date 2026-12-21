@@ -68,7 +68,7 @@ describe('Home page', () => {
     it('runs the search from the URL and fills the search box', async () => {
         renderHome('/?q=batman')
         expect(await screen.findByText('Search Result')).toBeInTheDocument()
-        expect(API.fetchMovies).toHaveBeenCalledWith('batman', 1)
+        expect(API.fetchMovies).toHaveBeenCalledWith('batman', 1, '')
         expect(screen.getByPlaceholderText('Search Movies')).toHaveValue('batman')
     })
 })

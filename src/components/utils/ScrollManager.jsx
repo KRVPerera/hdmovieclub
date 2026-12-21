@@ -32,9 +32,10 @@ const savePosition = (key, y) => {
  * waiting for the page to grow as its data and images load; new pages start at the top.
  */
 const ScrollManager = () => {
-    const {key} = useLocation()
+    const {key, pathname} = useLocation()
     const navigationType = useNavigationType()
     const keyRef = useRef(key)
+    const pathRef = useRef(pathname)
 
     useEffect(() => {
         if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
@@ -56,9 +57,13 @@ const ScrollManager = () => {
 
     useLayoutEffect(() => {
         keyRef.current = key
+        const pageChanged = pathRef.current !== pathname
+        pathRef.current = pathname
 
         if (navigationType !== 'POP') {
-            window.scrollTo(0, 0)
+            // New page: start at the top. Same page with a new search or filter
+            // (query string only): stay put, the page handles its own scrolling.
+            if (pageChanged) window.scrollTo(0, 0)
             return
         }
 
@@ -91,7 +96,7 @@ const ScrollManager = () => {
         tryRestore()
 
         return finish
-    }, [key, navigationType])
+    }, [key, pathname, navigationType])
 
     return null
 }

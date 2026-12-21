@@ -22,8 +22,9 @@ const defaultConfig = {
 };
 
 const apiSettings = {
-    fetchMovies: async (searchTerm, page) => {
-        const endpoint = `${SEARCH_BASE_URL}&term=${encodeURIComponent(searchTerm)}&page=${page}`
+    fetchMovies: async (searchTerm, page, genre) => {
+        const genreParam = genre ? `&genre=${encodeURIComponent(genre)}` : ""
+        const endpoint = `${SEARCH_BASE_URL}&term=${encodeURIComponent(searchTerm)}&page=${page}${genreParam}`
         const response = await fetch(endpoint)
         const data = await response.json();
         return data;

@@ -61,6 +61,20 @@ export const GlobalStyle = createGlobalStyle`
       color: var(--clr-50);
     }
 
+    .chip.chip-selected {
+      background-color: var(--blue);
+      color: var(--white);
+      font-weight: 600;
+    }
+
+    .no-results {
+      max-width: var(--maxWidth);
+      margin: 1rem auto;
+      padding: 0 20px;
+      color: var(--clr-50);
+      font-size: var(--fontMed);
+    }
+
     .chip-type {
       background-color: rgb(63, 81, 181);
     }
