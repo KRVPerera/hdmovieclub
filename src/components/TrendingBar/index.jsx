@@ -1,10 +1,9 @@
 import React, {useContext, useEffect, useRef} from 'react'
-import {Link} from 'react-router-dom'
 
 // import PropTypes from 'prop-types'
 
 // styles
-import {Wrapper, Content, Title, SlideBar, TwoButtons} from "./TrendingBar.styles"
+import {Wrapper, Content, Title, SlideBar} from "./TrendingBar.styles"
 
 // hooks
 import {useTrendFetch} from "../../hooks/useTrendFetch";
@@ -19,24 +18,56 @@ import Fab from '@material-ui/core/Fab';
 
 // Icons
 import DoubleArrowSharpIcon from '@material-ui/icons/DoubleArrowSharp';
-import TvIcon from '@material-ui/icons/Tv';
-import QueuePlayNextIcon from '@material-ui/icons/QueuePlayNext';
 import {Context} from "../../Store";
 
 
 const TrendingBar = () => {
     const [gState] = useContext(Context)
-    const {state, loading, error, setIsLoadingMore, loadWidth, scrollRight, setScrollRight, tvCount} = useTrendFetch();
+    const {state, loading, error, setIsLoadingMore, tvCount} = useTrendFetch();
 
     const navRef = useRef(null);
 
-    useEffect(() => {
-        // navRef.current.scrollLeft += 10;
-        if (!scrollRight) return;
+    // Scroll roughly one screen of posters
+    const scrollForward = () => {
+        const bar = navRef.current;
+        if (bar) bar.scrollBy({left: bar.clientWidth * 0.8, behavior: 'smooth'});
+    };
 
-        navRef.current.scrollLeft += (loadWidth + 1) * 150;
-        setScrollRight(false)
-    }, [scrollRight, loadWidth, setScrollRight]);
+    const hasMore = !state.total_pages || state.page < state.total_pages;
+
+    // Load the next page automatically when the bar gets close to its end
+    const loadMoreIfNearEnd = () => {
+        const bar = navRef.current;
+        if (!bar || loading || !hasMore) return;
+        const remaining = bar.scrollWidth - bar.scrollLeft - bar.clientWidth;
+        if (remaining < bar.clientWidth) setIsLoadingMore(true);
+    };
+
+    // While hovering, turn vertical wheel / trackball movement into horizontal scrolling.
+    // Only captures the wheel while the bar can still move that way, so the page
+    // scrolls normally once the bar reaches either end.
+    useEffect(() => {
+        const bar = navRef.current;
+        if (!bar) return;
+
+        const onWheel = (e) => {
+            if (e.ctrlKey) return; // leave pinch-zoom alone
+            const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+            if (delta === 0) return;
+            const step = e.deltaMode === 1 ? delta * 40 : delta; // Firefox reports lines
+
+            const maxScroll = bar.scrollWidth - bar.clientWidth;
+            const atStart = bar.scrollLeft <= 0;
+            const atEnd = bar.scrollLeft >= maxScroll - 1;
+            if ((step < 0 && atStart) || (step > 0 && atEnd)) return;
+
+            e.preventDefault();
+            bar.scrollBy({left: step, behavior: 'instant'});
+        };
+
+        bar.addEventListener('wheel', onWheel, {passive: false});
+        return () => bar.removeEventListener('wheel', onWheel);
+    }, [error]);
 
     if (error) {
         return <div>Something went wrong...</div>
@@ -48,16 +79,14 @@ const TrendingBar = () => {
             {<Wrapper>
                 <Content>
                     <Title>{gState.clubOnState? `HD Movie Club Shows : ${tvCount}` : "Trending Shows"}</Title>
-                    <SlideBar ref={navRef}>
-                        {!loading && (
-                            <Fab size="small" variant="circular" color='inherit' aria-label="end"
-                                 className="TrendBarFab TrendBarFabLeft"
-                                 onClick={() => setScrollRight(true)}>
-                                <DoubleArrowSharpIcon/>
-                            </Fab>
-                        )}
+                    <SlideBar ref={navRef} onScroll={loadMoreIfNearEnd}>
+                        <Fab size="small" variant="circular" color='inherit' aria-label="scroll forward"
+                             className="TrendBarFab TrendBarFabLeft"
+                             onClick={scrollForward}>
+                            <DoubleArrowSharpIcon/>
+                        </Fab>
                         {
-                            state.results.filter((tv, i) => i < loadWidth).map(tv => (
+                            state.results.map(tv => (
                                 <Slide
                                     key={tv.id}
                                     clickable
@@ -70,21 +99,6 @@ const TrendingBar = () => {
                             ))
 
                         }
-                        {/*{state.page < state.total_pages && !loading && (*/}
-                        {!loading && (
-                            <TwoButtons>
-                                <Fab variant="circular" color='inherit' aria-label="more"
-                                     onClick={() => setIsLoadingMore(true)} className="TrendBarFab TrendBarFabRight">
-                                    <QueuePlayNextIcon/>
-                                </Fab>
-                                <Link to={`/`}>
-                                    <Fab variant="circular" color='inherit' aria-label="tvs"
-                                         className="TrendBarFab TrendBarFabRight TrendBarFabRightTVS">
-                                        <TvIcon/>
-                                    </Fab>
-                                </Link>
-                            </TwoButtons>
-                        )}
                     </SlideBar>
 
                 </Content>

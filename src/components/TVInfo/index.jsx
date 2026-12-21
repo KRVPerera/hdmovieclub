@@ -54,7 +54,7 @@ const TVInfo = ({tv}) => {
                     <div className="rating-directors">
                         <div className="item">
                             <h3>RATING</h3>
-                            <div className="score">{tv.vote_average*10}%</div>
+                            <div className="score">{Math.round((tv.vote_average || 0) * 10)}%</div>
                         </div>
 
                         {tv.created_by.length > 0 && <div className="director item">

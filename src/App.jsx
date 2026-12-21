@@ -8,6 +8,7 @@ import {HelmetProvider} from 'react-helmet-async'
 import Header from './components/Header'
 import Footer from "./components/Footer"
 import Spinner from "./components/Spinner"
+import ScrollManager from "./components/utils/ScrollManager"
 
 import Store from './Store'
 
@@ -27,6 +28,7 @@ const App = () => {
         <HelmetProvider>
             <Store>
                 <Router>
+                    <ScrollManager/>
                     <Header/>
                     <Suspense fallback={<Spinner/>}>
                         <Routes>

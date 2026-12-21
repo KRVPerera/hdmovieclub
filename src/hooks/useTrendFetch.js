@@ -13,8 +13,9 @@ const initialState = {
     total_results: 0
 }
 
-const storageKey = "trendingMoviesState"
-const storageHDMovieClubKey = "hdMovieClubTrendFetch"
+// Bump the version when the cached shape changes, so old caches are ignored
+const storageKey = "trendingMoviesState.v3"
+const storageHDMovieClubKey = "hdMovieClubTrendFetch.v3"
 
 export const useTrendFetch = () => {
     const [gState] = useContext(Context)
@@ -22,44 +23,44 @@ export const useTrendFetch = () => {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState(false)
     const [isLoadingMore, setIsLoadingMore] = useState(false)
-    const [loadWidth, setLoadWidth] = useState(10)
-    const [scrollRight, setScrollRight] = useState(false);
-    const [tvCount, setTvCount] = useState(0)
 
+    const fetchPage = (page, clubOnState) =>
+        clubOnState ? API.fetchHdMovieClubShows(page) : API.fetchTrendingTVs(page)
 
+    // Page 1 loads two TMDB pages (40 shows) so the bar fills wide screens;
+    // later calls append one page at a time.
     const fetchTrendingTvs = async (page, clubOnState) => {
         try {
             setError(false)
             setLoading(true)
 
-            let locPage = page;
-            let tvs;
+            const pages = page === 1 ? [1, 2] : [page]
+            const responses = await Promise.all(
+                pages.map(p => fetchPage(p, clubOnState).catch(() => null))
+            )
+            // Ignore failed pages and pages past the end (short lists have only one)
+            const loaded = responses.filter(r =>
+                r && Array.isArray(r.results) && (!r.total_pages || r.page <= r.total_pages))
+            if (loaded.length === 0) throw new Error('No trending data')
 
-            if (!clubOnState) {
-                tvs = await API.fetchTrendingTVs(page)
-                setState(prevState => ({
-                    ...tvs,
-                    results:
-                        locPage > 1 ? [...prevState.results, ...tvs.results] : [...tvs.results]
-                }))
+            const last = loaded[loaded.length - 1]
+            const newResults = loaded.flatMap(r => r.results)
 
-            } else {
-                tvs = await API.fetchHdMovieClubShows(1)
-                setState(({
-                    ...tvs,
-                    results: [...tvs.results]
-                }))
-                setTvCount(tvs.total_results)
-            }
+            setState(prevState => {
+                const results = page > 1 ? [...prevState.results, ...newResults] : newResults
+                // TMDB trending can repeat a show across pages; keep the first copy
+                const seen = new Set()
+                return {
+                    ...last,
+                    club: clubOnState,
+                    results: results.filter(tv => !seen.has(tv.id) && seen.add(tv.id)),
+                }
+            })
         } catch (error) {
             setError(true)
         }
         setLoading(false)
     }
-
-    useEffect(() => {
-        fetchTrendingTvs(1, gState.clubOnState);
-    }, [gState.clubOnState])
 
     // initial render
     useEffect(() => {
@@ -78,9 +79,9 @@ export const useTrendFetch = () => {
                     } else {
                         localStorage.removeItem(storageHDMovieClubKey)
                     }
-                } else {
-                    const sessionState = itemStr.value
-                    setState(sessionState)
+                } else if (itemStr.value && itemStr.value.results && itemStr.value.results.length) {
+                    // An empty list means a fetch hadn't finished when it was saved
+                    setState(itemStr.value)
                     return
                 }
             }
@@ -97,15 +98,16 @@ export const useTrendFetch = () => {
     useEffect(() => {
         if (!isLoadingMore) return;
 
-        setLoadWidth(loadWidth + 10)
-        fetchTrendingTvs(state.page + 1, gState.clubOnState)
         setIsLoadingMore(false);
-        setScrollRight(true);
+        if (state.total_pages && state.page >= state.total_pages) return; // nothing left
+        fetchTrendingTvs(state.page + 1, gState.clubOnState)
 
-    }, [isLoadingMore, state.page, loadWidth, gState.clubOnState])
+    }, [isLoadingMore, state.page, state.total_pages, gState.clubOnState])
 
     // write to sessionStorage
     useEffect(() => {
+        // Skip the empty starting state and state left over from the other mode
+        if (!state.results.length || state.club !== gState.clubOnState) return
         try {
             const item = {
                 value: state,
@@ -122,5 +124,6 @@ export const useTrendFetch = () => {
         }
     }, [state, gState.clubOnState])
 
-    return {state, loading, error, setIsLoadingMore, loadWidth, scrollRight, setScrollRight, tvCount}
+    // Club list size, also correct when state comes from the browser cache
+    return {state, loading, error, setIsLoadingMore, tvCount: state.total_results}
 }

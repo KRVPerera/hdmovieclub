@@ -59,7 +59,7 @@ const MovieInfo = ({movie}) => {
                     <div className="rating-directors">
                         <div className="item">
                             <h3>RATING</h3>
-                            <div className="score">{movie.vote_average * 10}%</div>
+                            <div className="score">{Math.round((movie.vote_average || 0) * 10)}%</div>
                         </div>
 
                         {movie.directors &&

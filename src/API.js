@@ -66,7 +66,7 @@ const apiSettings = {
         return await (await fetch(endpoint)).json();
     },
     fetchMovieGenres: async () => {
-        const endpoint = `${API_URL}/genre/movie/list?api_key=${API_KEY}`;
+        const endpoint = `${API_URL}genre/movie/list?api_key=${API_KEY}`;
         return await (await fetch(endpoint)).json();
     },
     fetchCredits: async movieId => {
@@ -79,7 +79,7 @@ const apiSettings = {
         return await (await fetch(endpoint)).json();
     },
     fetchTVGenres: async () => {
-        const endpoint = `${API_URL}/genre/tv/list?api_key=${API_KEY}`;
+        const endpoint = `${API_URL}genre/tv/list?api_key=${API_KEY}`;
         return await (await fetch(endpoint)).json();
     },
     fetchTVCredits: async tvId => {

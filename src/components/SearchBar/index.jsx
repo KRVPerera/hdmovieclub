@@ -7,9 +7,15 @@ import searchIcon from '../../images/search-icon.svg'
 import {Wrapper, Content} from './SearchBar.styles'
 
 
-const SearchBar = ({setSearchTerm, placeholderText}) => {
-    const [state, setState] = useState('');
+const SearchBar = ({setSearchTerm, placeholderText, initialValue = ''}) => {
+    const [state, setState] = useState(initialValue);
     const initial = useRef(true);
+
+    // Follow outside changes (e.g. browser Back clearing the URL search) without
+    // fighting the user's typing, such as a trailing space between words
+    useEffect(() => {
+        setState(current => (current.trim() === initialValue ? current : initialValue));
+    }, [initialValue]);
 
     useEffect(() => {
         if (initial.current) {
@@ -37,6 +43,8 @@ const SearchBar = ({setSearchTerm, placeholderText}) => {
 
 SearchBar.propTypes = {
     setSearchTerm: PropTypes.func,
+    placeholderText: PropTypes.string,
+    initialValue: PropTypes.string,
 }
 
 export default SearchBar;

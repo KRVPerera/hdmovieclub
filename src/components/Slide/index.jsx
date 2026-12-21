@@ -1,23 +1,24 @@
 import React from 'react'
 import {Link} from 'react-router-dom'
-
-// styles
-import {Image} from './Slide.styles'
-
-// TODO: add hover items, release date like things
 import PropTypes from "prop-types";
 
-const Slide = ({image, alt_message, tvId, clickable}) => (
-    <>
-        {clickable ? (
-            <Link to={`/tv/${tvId}`}>
-                <Image src={image} alt={"Movie poster missing : '" + alt_message + "'"}/>
-            </Link>
-        ) : (
-            <Image src={image} alt={"Movie poster missing : '" + alt_message + "'"}/>
-        )}
-    </>
-)
+// styles
+import {Wrapper, Image, Caption} from './Slide.styles'
+
+const Slide = ({image, alt_message, tvId, clickable}) => {
+    const poster = (
+        <>
+            <Image src={image} alt={"Movie poster missing : '" + alt_message + "'"} loading="lazy"/>
+            {alt_message && <Caption>{alt_message}</Caption>}
+        </>
+    );
+
+    return (
+        <Wrapper title={alt_message}>
+            {clickable ? <Link to={`/tv/${tvId}`}>{poster}</Link> : poster}
+        </Wrapper>
+    );
+}
 
 Slide.propTypes = {
     image: PropTypes.string,

@@ -43,7 +43,7 @@ const Home = () => {
             />
             }
             {!searchTerm && <TrendingBar />}
-            <SearchBar setSearchTerm={setSearchTerm} placeholderText="Search Movies"/>
+            <SearchBar setSearchTerm={setSearchTerm} placeholderText="Search Movies" initialValue={searchTerm}/>
             <Grid
                 header={searchTerm ? 'Search Result' : gState.clubOnState ? `HD Movie Club Movies : ${movieCount}` : 'Popular movies'}>
                 {state.results.map((movie) => (
@@ -59,7 +59,7 @@ const Home = () => {
                     >
                         <Chip
                             key="movie_date"
-                            label={new Date(movie.release_date).toLocaleString('en-us', {year: 'numeric'})}
+                            label={movie.release_date ? movie.release_date.slice(0, 4) : 'TBA'}
                             className="chip"
                             size="small"
                             color="primary"
@@ -67,17 +67,17 @@ const Home = () => {
                         />
                         <Chip
                             key="ratings"
-                            label={`${movie.vote_average * 10}%`}
+                            label={`${Math.round((movie.vote_average || 0) * 10)}%`}
                             className="chip"
                             size="small"
                             color="primary"
                             avatar={<Avatar>R</Avatar>}
                         />
                         {!error2 && movie.genre_ids && movie.genre_ids.filter((value, index, a) =>
-                            a.indexOf(value) === index
+                            a.indexOf(value) === index && genreMap[value]
                         ).sort().map((genre) => (
                             <Chip
-                                key={genre.id}
+                                key={genre}
                                 label={genreMap[genre]}
                                 color="primary"
                                 className="chip"

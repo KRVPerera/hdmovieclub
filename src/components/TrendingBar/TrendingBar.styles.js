@@ -1,7 +1,7 @@
 import styled from 'styled-components'
 
 export const Wrapper = styled.div`
-  overflow: scroll;
+  overflow: hidden;
   //display: flex;
   white-space: nowrap;
   position: relative;
@@ -30,22 +30,19 @@ export const Content = styled.div`
 `;
 
 export const SlideBar = styled.div`
-  overflow: scroll;
+  overflow-x: auto;
+  overflow-y: hidden;
   scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+
+  /* Scrollable, but without visible scrollbars */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
   //background-color: #61dafb;
   display: flex;
-`;
-
-export const TwoButtons = styled.div`
-  .TrendBarFabRight {
-    display: flex;
-    margin: 35px 10px 0 10px;
-    padding: 30px;
-  }
-  
-  .TrendBarFabRightTVS {
-    
-  }
 `;
 
 export const Title = styled.h3`

@@ -5,7 +5,7 @@ import API from "../API"
 import {isPersistedState} from "../helpers";
 import {getExpiryTime} from "../utils/utils"
 
-const storageKey = "tvGenres"
+const storageKey = "tvGenres.v2"
 
 const initialState = {
     genres : []
@@ -22,7 +22,7 @@ export const useTVGenreFetch = () => {
             const tvGenres = await API.fetchTVGenres()
 
             setState({
-                genres : tvGenres.genres
+                genres : Array.isArray(tvGenres.genres) ? tvGenres.genres : []
             })
 
         } catch (error) {
@@ -32,7 +32,8 @@ export const useTVGenreFetch = () => {
 
     useEffect(() => {
         const sessionState = isPersistedState(storageKey)
-        if (sessionState) {
+        // An empty list means a fetch hadn't finished when it was saved
+        if (sessionState && Array.isArray(sessionState.genres) && sessionState.genres.length) {
             setState(sessionState)
             return
         }
@@ -41,7 +42,7 @@ export const useTVGenreFetch = () => {
 
     // write to session storage
     useEffect(() => {
-        sessionStorage.setItem(storageKey, JSON.stringify(state))
+        if (state.genres.length) sessionStorage.setItem(storageKey, JSON.stringify(state))
     }, [state])
 
     return {state, error}

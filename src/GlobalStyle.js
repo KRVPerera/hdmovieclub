@@ -1,5 +1,4 @@
 import {createGlobalStyle} from "styled-components";
-import dustScratches from "./images/dust_scratches.png";
 
 export const GlobalStyle = createGlobalStyle`
   :root {
@@ -35,7 +34,6 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   body {
-    background-image: url(${dustScratches});
     background-color: var(--clr-500);
     margin: 0;
     padding: 0;
