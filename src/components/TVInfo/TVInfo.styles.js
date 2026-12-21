@@ -70,6 +70,16 @@ export const Text = styled.div`
     }
   }
 
+  .age-rating {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 2px solid var(--clr-50);
+    border-radius: 6px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+
   .score {
     display: flex;
     align-items: center;

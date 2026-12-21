@@ -14,6 +14,16 @@ import {
     FIND_SEARCH_LIST_URL
 } from './config';
 
+// Age rating / year ranges as query parameters for the discover functions
+// ranges: {age: ['PG', 'R'] | null, years: ['1990', '2010'] | null}
+const rangeParams = ranges => {
+    if (!ranges) return ''
+    const params = []
+    if (ranges.age) params.push(`cert_gte=${encodeURIComponent(ranges.age[0])}`, `cert_lte=${encodeURIComponent(ranges.age[1])}`)
+    if (ranges.years) params.push(`year_gte=${ranges.years[0]}`, `year_lte=${ranges.years[1]}`)
+    return params.map(p => `&${p}`).join('')
+}
+
 const defaultConfig = {
     method: 'POST',
     headers: {
@@ -22,9 +32,9 @@ const defaultConfig = {
 };
 
 const apiSettings = {
-    fetchMovies: async (searchTerm, page, genre) => {
+    fetchMovies: async (searchTerm, page, genre, ranges) => {
         const genreParam = genre ? `&genre=${encodeURIComponent(genre)}` : ""
-        const endpoint = `${SEARCH_BASE_URL}&term=${encodeURIComponent(searchTerm)}&page=${page}${genreParam}`
+        const endpoint = `${SEARCH_BASE_URL}&term=${encodeURIComponent(searchTerm)}&page=${page}${genreParam}${rangeParams(ranges)}`
         const response = await fetch(endpoint)
         const data = await response.json();
         return data;
@@ -48,6 +58,11 @@ const apiSettings = {
     },
     fetchTrendingMovies: async (page) => {
         const endpoint = `${GET_TRENDING_MOVIE_URL}&page=${page}`;
+        return await (await fetch(endpoint)).json();
+    },
+    // Popular TV shows with every listed genre, e.g. "18,80" (Netlify function)
+    fetchTVByGenre: async (genre, page, ranges) => {
+        const endpoint = `/.netlify/functions/discover-tv?genre=${encodeURIComponent(genre)}&page=${page}${rangeParams(ranges)}`;
         return await (await fetch(endpoint)).json();
     },
     fetchTrendingTVs: async (page) => {
@@ -74,9 +89,9 @@ const apiSettings = {
         const creditsEndpoint = `${API_URL}movie/${movieId}/credits?api_key=${API_KEY}`;
         return await (await fetch(creditsEndpoint)).json();
     },
+    // Show details plus US age rating and trailers (Netlify function)
     fetchTV: async tvId => {
-        const endpoint = `${API_URL}tv/${tvId}?api_key=${API_KEY}`;
-        // console.log(endpoint)
+        const endpoint = `/.netlify/functions/get-tv?tvId=${encodeURIComponent(tvId)}`;
         return await (await fetch(endpoint)).json();
     },
     fetchTVGenres: async () => {

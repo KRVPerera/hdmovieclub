@@ -54,3 +54,24 @@ export const Title = styled.h3`
           color: var(--clr-50);
     `
 ;
+
+export const FilterArea = styled.div`
+  padding-bottom: 10px;
+  white-space: normal;
+`;
+
+export const NoShows = styled.p`
+  margin: 0;
+  padding: 0 20px 14px;
+  text-align: center;
+  color: var(--clr-50);
+`;
+
+// Positions the scroll arrow over the poster strip
+export const BarArea = styled.div`
+  position: relative;
+
+  .TrendBarFabLeft {
+    top: 12px;
+  }
+`;

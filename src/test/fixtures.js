@@ -15,6 +15,7 @@ export const movie = {
     poster_path: '/poster.jpg',
     backdrop_path: '/backdrop.jpg',
     genres: [{id: 28, name: 'Action'}],
+    certification: 'PG',
 }
 
 export const credits = {
@@ -40,6 +41,8 @@ export const tv = {
     backdrop_path: '/tvbackdrop.jpg',
     genres: [{id: 18, name: 'Drama'}],
     created_by: [{id: 4, name: 'Cree Ator'}],
+    certification: 'TV-14',
+    trailers: [{key: 'abc123', name: 'Official Trailer', site: 'YouTube', type: 'Trailer'}],
 }
 
 export const tvCredits = {

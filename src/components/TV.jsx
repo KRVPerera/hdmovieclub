@@ -18,6 +18,7 @@ import {useTVFetch} from "../hooks/useTVFetch";
 import NoImage from '../images/no_image.jpg'
 import MetaDecorator from "./utils/MetaDecorator";
 import SearchBar from "./SearchBar";
+import CarouselVideo from "./Videos/CarouselVideo";
 
 const TV = () => {
     const {tvId} = useParams()
@@ -43,6 +44,9 @@ const TV = () => {
             />
             <BreadCrumb movieTitle={tv.name}/>
             <TVInfo tv={tv}/>
+            {Array.isArray(tv.trailers) && tv.trailers.length > 0 && (
+                <CarouselVideo movieVideos={tv.trailers} loadingVideos={false} errorVideos={false}/>
+            )}
 
             <SearchBar placeholderText="Search Actor" setSearchTerm={setSearchTerm}/>
 

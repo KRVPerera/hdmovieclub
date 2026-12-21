@@ -57,7 +57,7 @@ describe('Home page', () => {
 
     // Regression: an empty list saved to storage left the spinner up forever
     it('ignores an empty cached trending list', async () => {
-        sessionStorage.setItem('trendingMoviesState.v3', JSON.stringify({
+        sessionStorage.setItem('trendingMoviesState.v4', JSON.stringify({
             value: {page: 0, results: [], total_pages: 0}, expiry: Date.now() + 60000,
         }))
         renderHome()

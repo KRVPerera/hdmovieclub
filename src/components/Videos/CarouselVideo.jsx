@@ -36,7 +36,8 @@ const CarouselVideo = ({movieVideos, loadingVideos, errorVideos}) => {
     const customRenderThumb = children =>
         children.map(item => {
             const videoId = item.key;
-            return <img key={videoId} src={getVideoThumb(videoId)} alt={item.name}/>;
+            // children are <YoutubeSlide> elements: the name is in their props
+            return <img key={videoId} src={getVideoThumb(videoId)} alt={item.props.name || 'Trailer'}/>;
         });
 
     return (

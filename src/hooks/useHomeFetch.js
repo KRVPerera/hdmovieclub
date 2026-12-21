@@ -1,6 +1,9 @@
-import {useCallback, useContext, useEffect, useMemo, useRef, useState} from "react"
+import {useCallback, useContext, useEffect, useRef, useState} from "react"
 import {useSearchParams} from "react-router-dom"
 import API from "../API";
+import {useGenreParam, hasAllGenres as hasGenre} from "./useGenreParam";
+import {useRangeParam} from "./useRangeParam";
+import {MOVIE_AGE_RATINGS, YEARS, inYearRange} from "../utils/filterOptions";
 
 // helpers
 import {Context} from "../Store";
@@ -55,65 +58,41 @@ const writeCache = (club, term, genre, value) => {
     }
 }
 
-// `genre` is a comma-separated list of ids; a movie must have every one of them
-const hasGenre = (movie, genre) =>
-    !genre || (Array.isArray(movie.genre_ids)
-        && genre.split(',').every(id => movie.genre_ids.includes(Number(id))))
-
-// Parse ?genre=28,16 into unique numeric ids, in the order they were picked
-const parseGenres = value => [...new Set((value || '').split(',').filter(id => /^\d+$/.test(id)))]
-
 const matchesTerm = (movie, term) =>
     !term || Boolean(movie.title && movie.title.toUpperCase().includes(term.toUpperCase()))
 
 export const useHomeFetch = () => {
     const [gState] = useContext(Context)
-    // The search term (?q=) and genres (?genre=28,16) live in the URL, so Back from a
-    // movie page, a refresh, or a shared link all return to the same results.
+    // The search term (?q=) and movie genres (?genre=28,16) live in the URL, so Back
+    // from a movie page, a refresh, or a shared link all return to the same results.
     const [searchParams, setSearchParams] = useSearchParams();
     const searchTerm = searchParams.get('q') || '';
-    const genreParam = searchParams.get('genre') || '';
-    const genres = useMemo(() => parseGenres(genreParam), [genreParam]);
-    // Canonical form for fetching and caching: the same set in any order is one query
-    const genre = [...genres].sort((a, b) => a - b).join(',');
+    const {ids: genres, key: genreKey, toggle: toggleGenre, clear: clearGenres} = useGenreParam('genre');
+    // Age rating (?rating=PG..R) and release year (?years=1990..2010) ranges
+    const age = useRangeParam('rating', MOVIE_AGE_RATINGS);
+    const years = useRangeParam('years', YEARS);
+    // Everything that selects the list, in one value for fetching and caching
+    const genre = [genreKey, age.key, years.key].some(Boolean)
+        ? [genreKey, age.key, years.key].join('|') : '';
 
-    const current = useRef({searchTerm, genres});
-    current.current = {searchTerm, genres};
+    const termRef = useRef(searchTerm);
+    termRef.current = searchTerm;
     const setParamsRef = useRef(setSearchParams);
     setParamsRef.current = setSearchParams;
 
-    const buildParams = (term, genreIds) => {
-        const params = {}
-        if (term) params.q = term
-        if (genreIds.length) params.genre = genreIds.join(',')
-        return params
-    }
-
     const setSearchTerm = useCallback((term) => {
         const next = term.trim();
-        const {searchTerm: currentTerm, genres: currentGenres} = current.current;
+        const currentTerm = termRef.current;
         if (next === currentTerm) return;
+        // Only the search changes; other filters in the URL are kept.
         // Starting a search adds a history entry (Back returns to the previous list);
         // refining an existing search replaces it, so typing doesn't flood history.
-        setParamsRef.current(buildParams(next, currentGenres), {replace: Boolean(currentTerm)});
-    }, []);
-
-    // Add a genre to the filter, or remove it if it's already selected.
-    // Each change is a history entry, so Back undoes it.
-    const toggleGenre = useCallback((genreId) => {
-        const {searchTerm: currentTerm, genres: currentGenres} = current.current;
-        const id = String(genreId);
-        const next = currentGenres.includes(id)
-            ? currentGenres.filter(g => g !== id)
-            : [...currentGenres, id];
-        setParamsRef.current(buildParams(currentTerm, next));
-    }, []);
-
-    // Remove every genre filter ("All")
-    const clearGenres = useCallback(() => {
-        const {searchTerm: currentTerm, genres: currentGenres} = current.current;
-        if (!currentGenres.length) return;
-        setParamsRef.current(buildParams(currentTerm, []));
+        setParamsRef.current(prev => {
+            const params = new URLSearchParams(prev);
+            if (next) params.set('q', next);
+            else params.delete('q');
+            return params;
+        }, {replace: Boolean(currentTerm)});
     }, []);
 
     const [state, setState] = useState(initialState)
@@ -129,29 +108,45 @@ export const useHomeFetch = () => {
 
     // Results are tagged with the search, genre and mode they belong to, so they
     // are never cached under the wrong key while the filters are changing.
-    const fetchMovies = async (page, term, genreId, clubOnState, allClubMovies) => {
+    // `filterKey` is "genres|ageLow..ageHigh|yearLow..yearHigh" (parts may be empty)
+    const fetchMovies = async (page, term, filterKey, clubOnState, allClubMovies) => {
+        const [genreId = '', ageKey = '', yearsKey = ''] = (filterKey || '').split('|')
+        const yearRange = yearsKey ? yearsKey.split('..') : null
+        const ranges = {age: ageKey ? ageKey.split('..') : null, years: yearRange}
+        const hasRanges = Boolean(ranges.age || ranges.years)
         const id = ++requestId.current
         try {
             setError(false)
             setLoading(true)
             let movies;
-            if (clubOnState && (term || genreId)) {
-                // Wait until the full club list has loaded
+            if (clubOnState && (term || filterKey)) {
+                // Wait until the full club list has loaded. Club entries have no age
+                // rating, so only genre and year apply here.
                 if (!allClubMovies) return
                 movies = {
                     ...allClubMovies,
                     results: allClubMovies.results.filter(movie =>
-                        matchesTerm(movie, term) && hasGenre(movie, genreId)),
+                        matchesTerm(movie, term) && hasGenre(movie, genreId)
+                        && inYearRange(movie.release_date, yearRange)),
                 }
             } else if (clubOnState) {
                 movies = await API.fetchHdMovieClubMovies(term, page)
-            } else {
-                // Without a search, TMDB filters by genre itself (discover);
-                // TMDB search can't, so search results are narrowed here.
-                movies = await API.fetchMovies(term, page, term ? '' : genreId)
-                if (term && genreId) {
-                    movies = {...movies, results: movies.results.filter(movie => hasGenre(movie, genreId))}
+            } else if (term) {
+                // TMDB search can't filter, so search results are narrowed here
+                // (genre and year; search results carry no age rating)
+                movies = await API.fetchMovies(term, page, '')
+                if (genreId || yearRange) {
+                    movies = {
+                        ...movies,
+                        results: movies.results.filter(movie =>
+                            hasGenre(movie, genreId) && inYearRange(movie.release_date, yearRange)),
+                    }
                 }
+            } else {
+                // Without a search, TMDB filters everything itself (discover)
+                movies = hasRanges
+                    ? await API.fetchMovies('', page, genreId, ranges)
+                    : await API.fetchMovies('', page, genreId)
             }
             if (id !== requestId.current) return // newer filters have been chosen
             setState(prevState => ({
@@ -226,5 +221,8 @@ export const useHomeFetch = () => {
     return {
         state, loading, error, searchTerm, setSearchTerm,
         genres, toggleGenre, clearGenres, setIsLoadingMore, movieCount,
+        age, years,
+        // Search results and club lists have no age ratings to filter by
+        ageApplies: !searchTerm && !club,
     }
 }

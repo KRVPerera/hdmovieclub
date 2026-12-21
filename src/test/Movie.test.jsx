@@ -33,6 +33,18 @@ describe('Movie page', () => {
         expect(screen.getByText('Dee Rector')).toBeInTheDocument()
     })
 
+    it('shows the US age rating', async () => {
+        renderMovie()
+        expect(await screen.findByText('AGE RATING')).toBeInTheDocument()
+        expect(screen.getByText('PG')).toBeInTheDocument()
+    })
+
+    it('says "Not rated" when there is no age rating', async () => {
+        API.fetchMovie.mockResolvedValue({...movie, certification: ''})
+        renderMovie()
+        expect(await screen.findByText('Not rated')).toBeInTheDocument()
+    })
+
     it('shows the rating as a whole number', async () => {
         renderMovie()
         expect(await screen.findByText('70%')).toBeInTheDocument()
@@ -40,14 +52,14 @@ describe('Movie page', () => {
 
     // Regression: an empty object saved to sessionStorage was trusted on the next visit
     it('ignores an incomplete cached entry and fetches again', async () => {
-        sessionStorage.setItem('movie-v2-101', JSON.stringify({}))
+        sessionStorage.setItem('movie-v3-101', JSON.stringify({}))
         renderMovie()
         expect(await screen.findByText('Jane Actor')).toBeInTheDocument()
         expect(API.fetchMovie).toHaveBeenCalledWith('101')
     })
 
     it('uses a complete cached entry without fetching', async () => {
-        sessionStorage.setItem('movie-v2-101', JSON.stringify({...movie, actors: credits.cast, directors: []}))
+        sessionStorage.setItem('movie-v3-101', JSON.stringify({...movie, actors: credits.cast, directors: []}))
         renderMovie()
         expect(await screen.findByText('Jane Actor')).toBeInTheDocument()
         expect(API.fetchMovie).not.toHaveBeenCalled()

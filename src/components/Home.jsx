@@ -15,6 +15,8 @@ import SearchBar from "./SearchBar"
 import Button from "./Button"
 import TrendingBar from "./TrendingBar";
 import GenreFilter from "./GenreFilter";
+import RangeFilters from "./RangeFilters";
+import {MOVIE_AGE_RATINGS, YEARS} from "../utils/filterOptions";
 
 // Hook
 import {useHomeFetch} from '../hooks/useHomeFetch'
@@ -29,6 +31,7 @@ const Home = () => {
     const {
         state, loading, error, searchTerm, setSearchTerm,
         genres: selectedGenres, toggleGenre, clearGenres, setIsLoadingMore, movieCount,
+        age, years, ageApplies,
     } = useHomeFetch();
     const filterRef = useRef(null)
     const genreKey = selectedGenres.join(',')
@@ -70,6 +73,12 @@ const Home = () => {
             <SearchBar setSearchTerm={setSearchTerm} placeholderText="Search Movies" initialValue={searchTerm}/>
             <GenreFilter ref={filterRef} genres={genres.genres} selected={selectedGenres}
                          onToggle={toggleGenre} onClear={clearGenres}/>
+            <RangeFilters
+                ageSteps={MOVIE_AGE_RATINGS} age={age}
+                yearSteps={YEARS} years={years} yearLabel="Release year" label="Filter movies by age rating and year"
+                ageNote={ageApplies ? undefined
+                    : searchTerm ? 'Search results have no age ratings' : 'Club movies have no age ratings'}
+            />
             <Grid header={header}>
                 {state.results.map((movie) => (
                     <Thumb
@@ -122,7 +131,8 @@ const Home = () => {
                     </Thumb>
                 ))}
             </Grid>
-            {!loading && state.page > 0 && state.results.length === 0 && (genreName || searchTerm) && (
+            {!loading && state.page > 0 && state.results.length === 0 && (
+                genreName || searchTerm || age.active || years.active) && (
                 <p className="no-results">
                     No {genreName ? genreName + ' ' : ''}movies found{searchTerm ? ` for "${searchTerm}"` : ''}.
                 </p>

@@ -1,5 +1,6 @@
 import React from 'react'
 import PropTypes from 'prop-types'
+import {Link} from 'react-router-dom'
 
 // Components
 import Thumb from '../Thumb'
@@ -42,11 +43,17 @@ const TVInfo = ({tv}) => {
                         size="small"
                     />
                     {tv.genres && tv.genres.sort().map(genre => (
+                        // Opens the home page with the trending bar filtered to this genre
                         <Chip
                             key={genre.id}
                             label={genre.name}
                             className="chip"
                             size="small"
+                            clickable
+                            component={Link}
+                            role="link"
+                            to={`/?tvgenre=${genre.id}`}
+                            title={`Show popular ${genre.name} shows`}
                         />
                     ))}
                     <h3>{tv.tagline}</h3>
@@ -55,6 +62,11 @@ const TVInfo = ({tv}) => {
                         <div className="item">
                             <h3>RATING</h3>
                             <div className="score">{Math.round((tv.vote_average || 0) * 10)}%</div>
+                        </div>
+
+                        <div className="item">
+                            <h3>AGE RATING</h3>
+                            <div className="age-rating" title="US age rating">{tv.certification || 'Not rated'}</div>
                         </div>
 
                         {tv.created_by.length > 0 && <div className="director item">

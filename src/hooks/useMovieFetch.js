@@ -4,7 +4,7 @@ import API from "../API"
 // Helpers
 import {isPersistedState} from "../helpers";
 
-const cacheKey = id => "movie-v2-" + id
+const cacheKey = id => "movie-v3-" + id
 
 // A cached entry is only usable if it holds a fully loaded movie
 const isComplete = (value, id) =>

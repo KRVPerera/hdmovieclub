@@ -28,6 +28,15 @@ React single-page app over the TMDB API, hosted on Netlify (project `hdmovieclub
 - Hooks must never save or trust an empty/initial state in browser storage: React 18 runs effects twice in dev, and an empty cache entry gets read back as real data (this caused empty genre pills and a stuck spinner). Validate cached values and bump the key version (`.v2`, `.v3`) when the shape changes.
 - Derive values from loaded data during render (`useMemo`) rather than copying them into state in a later effect; React 18 batches updates, so the render in between sees stale state (this crashed the movie page).
 - Node 25+ ships its own `localStorage` global; `src/test/setup.js` replaces it with an in-memory one for tests.
-- Home filters live in the URL: `?q=` (search) and `?genre=28,16` (TMDB genre ids; a movie must have all of them). Clicking a pill adds or removes that genre. Without a search, the `search-movie` function uses TMDB discover (`with_genres`, comma = all); TMDB search can't filter by genre, so search results are narrowed client-side. `ScrollManager` only resets scroll when the path changes, not the query string.
+- Filters live in the URL, and every hook preserves the other params when it writes one (`useGenreParam`, `useRangeParam`):
+  - Movies: `?q=` (search), `?genre=28,16` (TMDB genre ids; a movie must have all of them), `?rating=PG..R`, `?years=1990..2010`.
+  - Trending bar: `?tvgenre=18,80`, `?tvrating=TV-PG..TV-MA`, `?tvyears=2000..2020`. TV show page genre pills link to `/?tvgenre=<id>`.
+  - A range covering the whole slider is removed from the URL. Rating steps and years are in `src/utils/filterOptions.js`.
+  - Without a search, `search-movie` and `discover-tv` use TMDB discover (`with_genres`, comma = all; US `certification.gte/lte`; release/first-air date ranges). `netlify/lib/filters.js` validates the range params.
+  - TMDB search and the club lists have no certifications: genre and year are filtered client-side there, and the age slider is disabled with a note.
+  - `ScrollManager` only resets scroll when the path changes, not the query string.
+- Age ratings on detail pages come from `get-movie` (`release_dates`) and `get-tv` (`content_ratings`), mapped to a US `certification` by `netlify/lib/ratings.js`. `get-tv` also returns `trailers` (YouTube trailers, else teasers).
+- A new function file is not picked up by a running `netlify dev` ("lambdaFunc[lambdaHandler] is not a function"): restart it.
+- Tests mock `react-player` in `src/test/setup.jsx` (the real one fails to load in jsdom). MUI sliders are hard to drag in jsdom: test ranges through the URL and the Reset button.
 - The fetch hooks in `src/hooks/` also cache results in the browser: `sessionStorage` normally, `localStorage` in club mode (see `getExpiryTime` in `src/utils/utils.js`: 30 minutes in club mode, otherwise 1 day). Clear site storage when testing data changes, or old results will show.
 - `netlify.toml` `[dev]` must keep `targetPort = 3000` to match `vite.config.js`, or `netlify dev` hangs waiting on port 5173.

@@ -8,7 +8,7 @@ export default defineConfig({
     server: {port: 3000},
     test: {
         environment: 'jsdom',
-        setupFiles: ['./src/test/setup.js'],
+        setupFiles: ['./src/test/setup.jsx'],
         env: {REACT_APP_API_KEY: 'test-key'},
     },
     build: {

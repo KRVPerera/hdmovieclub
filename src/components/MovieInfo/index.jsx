@@ -62,6 +62,11 @@ const MovieInfo = ({movie}) => {
                             <div className="score">{Math.round((movie.vote_average || 0) * 10)}%</div>
                         </div>
 
+                        <div className="item">
+                            <h3>AGE RATING</h3>
+                            <div className="age-rating" title="US age rating">{movie.certification || 'Not rated'}</div>
+                        </div>
+
                         {movie.directors &&
                             <div className="director item">
                                 <h3>DIRECTOR{movie.directors.length > 1 ? 'S' : ''}</h3>

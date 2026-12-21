@@ -8,15 +8,16 @@ import {Wrapper, Row} from './GenreFilter.styles'
  * A row of genre pills. Clicking one adds it to the filter (movies must have every
  * selected genre); clicking a selected one removes it; "All" clears the filter.
  */
-const GenreFilter = forwardRef(({genres, selected, onToggle, onClear}, ref) => {
+const GenreFilter = forwardRef(({genres, selected, onToggle, onClear, label = 'Filter by genre'}, ref) => {
     if (!genres.length) return null
     const noneSelected = selected.length === 0
     return (
         <Wrapper ref={ref}>
-            <Row role="group" aria-label="Filter by genre">
+            <Row role="group" aria-label={label}>
                 <Chip
                     label="All"
                     clickable
+                    size="small"
                     aria-pressed={noneSelected}
                     className={`genre-filter-chip${noneSelected ? ' chip-selected' : ''}`}
                     onClick={onClear}
@@ -28,6 +29,7 @@ const GenreFilter = forwardRef(({genres, selected, onToggle, onClear}, ref) => {
                             key={genre.id}
                             label={genre.name}
                             clickable
+                            size="small"
                             aria-pressed={isSelected}
                             className={`genre-filter-chip${isSelected ? ' chip-selected' : ''}`}
                             onClick={() => onToggle(genre.id)}
@@ -46,6 +48,7 @@ GenreFilter.propTypes = {
     selected: PropTypes.arrayOf(PropTypes.string).isRequired,
     onToggle: PropTypes.func.isRequired,
     onClear: PropTypes.func.isRequired,
+    label: PropTypes.string,
 }
 
 export default GenreFilter

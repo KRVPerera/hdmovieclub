@@ -4,7 +4,7 @@ import API from "../API"
 // Helpers
 import {isPersistedState} from "../helpers";
 
-const cacheKey = id => "tv-v2-" + id
+const cacheKey = id => "tv-v3-" + id
 
 // A cached entry is only usable if it holds a fully loaded tv
 const isComplete = (value, id) =>

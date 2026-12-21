@@ -3,10 +3,11 @@ import React, {useContext, useEffect, useRef} from 'react'
 // import PropTypes from 'prop-types'
 
 // styles
-import {Wrapper, Content, Title, SlideBar} from "./TrendingBar.styles"
+import {Wrapper, Content, Title, SlideBar, FilterArea, NoShows, BarArea} from "./TrendingBar.styles"
 
 // hooks
 import {useTrendFetch} from "../../hooks/useTrendFetch";
+import {useTVGenreFetch} from "../../hooks/useTVGenreFetch";
 
 // config
 import {IMAGE_BASE_URL, TV_POSTER_SIZE} from "../../config";
@@ -14,6 +15,9 @@ import {IMAGE_BASE_URL, TV_POSTER_SIZE} from "../../config";
 // components
 import Slide from "../Slide";
 import Spinner from "../Spinner";
+import GenreFilter from "../GenreFilter";
+import RangeFilters from "../RangeFilters";
+import {TV_AGE_RATINGS, YEARS} from "../../utils/filterOptions";
 import Fab from '@material-ui/core/Fab';
 
 // Icons
@@ -23,9 +27,23 @@ import {Context} from "../../Store";
 
 const TrendingBar = () => {
     const [gState] = useContext(Context)
-    const {state, loading, error, setIsLoadingMore, tvCount} = useTrendFetch();
+    const {
+        state, loading, error, setIsLoadingMore, tvCount, genres, toggleGenre, clearGenres,
+        age, years, ageApplies,
+    } = useTrendFetch();
+    const {state: tvGenres} = useTVGenreFetch();
 
     const navRef = useRef(null);
+
+    const genreNames = tvGenres.genres.reduce((names, g) => ({...names, [g.id]: g.name}), {});
+    const genreLabel = genres.map(id => genreNames[id] || 'Selected').join(' & ');
+    // Any filter change restarts the bar from the beginning
+    const genreKey = [genres.join(','), age.key, years.key].join('|');
+
+    // A new filter starts the bar from the beginning
+    useEffect(() => {
+        if (navRef.current) navRef.current.scrollLeft = 0;
+    }, [genreKey]);
 
     // Scroll roughly one screen of posters
     const scrollForward = () => {
@@ -78,13 +96,33 @@ const TrendingBar = () => {
             {state.page === 0 && <Spinner/>}
             {<Wrapper>
                 <Content>
-                    <Title>{gState.clubOnState? `HD Movie Club Shows : ${tvCount}` : "Trending Shows"}</Title>
-                    <SlideBar ref={navRef} onScroll={loadMoreIfNearEnd}>
+                    <Title>
+                        {gState.clubOnState
+                            ? `HD Movie Club ${genreLabel ? genreLabel + ' ' : ''}Shows : ${tvCount}`
+                            : genreLabel ? `Popular ${genreLabel} Shows`
+                                : age.active || years.active ? 'Popular Shows' : "Trending Shows"}
+                    </Title>
+                    <FilterArea>
+                        <GenreFilter genres={tvGenres.genres} selected={genres}
+                                     onToggle={toggleGenre} onClear={clearGenres}
+                                     label="Filter shows by genre"/>
+                        <RangeFilters
+                            ageSteps={TV_AGE_RATINGS} age={age}
+                            yearSteps={YEARS} years={years} yearLabel="First aired" label="Filter shows by age rating and year"
+                            ageNote={ageApplies ? undefined : 'Club shows have no age ratings'}
+                        />
+                    </FilterArea>
+                    {!loading && state.page > 0 && state.results.length === 0 && (
+                        <NoShows>No {genreLabel ? genreLabel + ' ' : ''}shows found.</NoShows>
+                    )}
+                    {/* The arrow sits over the poster strip, outside the scrolling element */}
+                    <BarArea>
                         <Fab size="small" variant="circular" color='inherit' aria-label="scroll forward"
                              className="TrendBarFab TrendBarFabLeft"
                              onClick={scrollForward}>
                             <DoubleArrowSharpIcon/>
                         </Fab>
+                    <SlideBar ref={navRef} onScroll={loadMoreIfNearEnd}>
                         {
                             state.results.map(tv => (
                                 <Slide
@@ -100,6 +138,7 @@ const TrendingBar = () => {
 
                         }
                     </SlideBar>
+                    </BarArea>
 
                 </Content>
             </Wrapper>
