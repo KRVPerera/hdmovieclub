@@ -26,3 +26,6 @@ yarn-error.log*
 .env
 # Local Netlify folder
 .netlify
+
+# Claude Code / Netlify agent skills (managed by the Netlify CLI)
+.claude/
