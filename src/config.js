@@ -3,7 +3,7 @@
 
 const API_URL = 'https://api.themoviedb.org/3/';
 const API_URL_V4 = 'https://api.themoviedb.org/4/';
-const API_KEY = process.env.REACT_APP_API_KEY;
+const API_KEY = import.meta.env.REACT_APP_API_KEY;
 
 // const SEARCH_BASE_URL = `${API_URL}search/movie?api_key=${API_KEY}&language=en-US&query=`;
 const SEARCH_BASE_URL = `/.netlify/functions/search-movie?`;
@@ -20,7 +20,7 @@ const GET_MOVIE = `/.netlify/functions/get-movie?`;
 const GET_MOVIE_VIDEOS = `/.netlify/functions/get-movie-videos?`;
 const SEARCH_LIST_TV_URL = `${API_URL_V4}list/7110171?api_key=${API_KEY}&language=en-US`;
 
-const IMAGE_BASE_URL = 'http://image.tmdb.org/t/p/';
+const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/';
 // Sizes: w300, w780, w1280, original
 const BACKDROP_SIZE = 'w1280';
 // w92, w154, w185, w342, w500, w780, original

@@ -23,7 +23,7 @@ const defaultConfig = {
 
 const apiSettings = {
     fetchMovies: async (searchTerm, page) => {
-        const endpoint = `${SEARCH_BASE_URL}&term=${searchTerm}&page=${page}`
+        const endpoint = `${SEARCH_BASE_URL}&term=${encodeURIComponent(searchTerm)}&page=${page}`
         const response = await fetch(endpoint)
         const data = await response.json();
         return data;
@@ -33,7 +33,7 @@ const apiSettings = {
             const endpoint = `${SEARCH_LIST_URL}&page=${page}`;
             return await (await fetch(endpoint)).json();
         } else {
-            const endpoint = `${FIND_SEARCH_LIST_URL}&page=${page}&term=${searchTerm}`;
+            const endpoint = `${FIND_SEARCH_LIST_URL}&page=${page}&term=${encodeURIComponent(searchTerm)}`;
             return await (await fetch(endpoint)).json();
         }
     },

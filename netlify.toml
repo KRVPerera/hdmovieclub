@@ -1,10 +1,28 @@
 [build]
-  publish = "build"
-  command = "yarn build"
+  publish = "dist"
+  command = "npm run build"
   functions = "netlify/functions"
 
 [build.environment]
-  NODE_VERSION = "14.16.0"
+  NODE_VERSION = "22"
 
 [functions]
   node_bundler = "esbuild"
+
+# Hashed build assets never change: cache forever
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# SPA fallback
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

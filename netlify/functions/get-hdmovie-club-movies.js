@@ -1,16 +1,6 @@
-import fetch from 'node-fetch';
+import {tmdb, cachedJson, handle, HDMC_LIST_URL} from '../lib/tmdb.js';
 
-const API_URL_V4 = 'https://api.themoviedb.org/4/';
-const API_KEY = process.env.REACT_APP_API_KEY;
-const SEARCH_LIST_URL = `${API_URL_V4}list/7104814?api_key=${API_KEY}&language=en-US`;
-
-exports.handler = async function (event, context) {
-    const page = event.queryStringParameters.page || 1;
-    const endpoint = `${SEARCH_LIST_URL}&page=${page}`;
-    const response = await fetch(endpoint, {headers: {Accept: "application/json"}});
-    const data = await response.json().catch((error) => ({statusCode: 422, body: String(error)}));
-    return ({
-        statusCode: 200,
-        body: JSON.stringify(data),
-    })
-}
+export default handle(async (params) => {
+    const page = Number(params.get('page')) || 1;
+    return cachedJson(await tmdb(`${HDMC_LIST_URL}&page=${page}`));
+});

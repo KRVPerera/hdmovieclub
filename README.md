@@ -7,13 +7,18 @@ https://hdmovieclub.netlify.app/
 
 In the project directory, you can run:
 
-### `yarn start`
+### `npm run dev`
 
 Runs the app in the development mode.\
 Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
 
 The page will reload if you make edits.\
 You will also see any lint errors in the console.
+
+### `npm run build`
+
+Builds to `dist/`. Requires Node 20+ and the `REACT_APP_API_KEY` env var (TMDB key).
+For the serverless functions locally, use `netlify dev`.
 
 #### TODOs
 - [x] move `onClubState` to a context

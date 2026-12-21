@@ -1,30 +1,15 @@
-import fetch from 'node-fetch';
+import {tmdb, cachedJson, handle, HDMC_LIST_URL} from '../lib/tmdb.js';
 
-const API_URL_V4 = 'https://api.themoviedb.org/4/';
-const API_KEY = process.env.REACT_APP_API_KEY;
-const SEARCH_LIST_URL = `${API_URL_V4}list/7104814?api_key=${API_KEY}&language=en-US`;
-const moviesPerPage = 20
+export default handle(async () => {
+    const data = await tmdb(`${HDMC_LIST_URL}&page=1`);
+    const totalPages = Number(data.total_pages) || 1;
 
-exports.handler = async function (event, context) {
-    const page = event.queryStringParameters.page || 1;
-    const endpoint = `${SEARCH_LIST_URL}&page=${page}`;
-    const response = await fetch(endpoint, {headers: {Accept: "application/json"}});
-    const data = await response.json().catch((error) => ({statusCode: 422, body: String(error)}));
+    // Fetch the remaining pages in parallel (previously sequential, and the last page was skipped)
+    const rest = await Promise.all(
+        Array.from({length: totalPages - 1}, (_, i) => tmdb(`${HDMC_LIST_URL}&page=${i + 2}`))
+    );
 
-    const results = [];
-
-    results.push(...data.results)
-    let count = parseInt(data.total_pages)
-    for (let i = 2; i < count; i++) {
-        const res = await fetch(`${SEARCH_LIST_URL}&page=${i}`);
-        const data = await res.json();
-        results.push(...data.results)
-    }
-
-    data.results = results
-    data.page =  "all"
-    return ({
-        statusCode: 200,
-        body: JSON.stringify(data),
-    })
-}
+    data.results = [data.results, ...rest.map((p) => p.results)].flat();
+    data.page = 'all';
+    return cachedJson(data);
+});
