@@ -29,10 +29,7 @@ const Movie = () => {
     const {movieVideos, loadingVideos, errorVideos} = useMovieVideosFetch(movieId)
 
     if (loading) return <Spinner/>
-    if (error) return <div>Something went wrong...</div>
-    if (error || !movie.title || !movie.actors) {
-        sessionStorage.removeItem("movie-" + movieId);
-        sessionStorage.clear();
+    if (error || !movie.title) {
         return (
             <>
             <BreadCrumb movieTitle={"Unknown"}/>
@@ -56,10 +53,12 @@ const Movie = () => {
                 budget={movie.budget}
                 revenue={movie.revenue}
             />
-            {movieVideos && <CarouselVideo movieVideos={movieVideos} loadingVideos={loadingVideos} errorVideos={errorVideos}/>}\
+            {Array.isArray(movieVideos) && movieVideos.length > 0 && (
+                <CarouselVideo movieVideos={movieVideos} loadingVideos={loadingVideos} errorVideos={errorVideos}/>
+            )}
             <SearchBar placeholderText="Search actor" setSearchTerm={setSearchTerm} />
             <Grid header='Actors'>
-                {actorList && actorList.map(actor => (
+                {actorList.map(actor => (
                     <Actor
                         key={actor.id}
                         actor={actor}

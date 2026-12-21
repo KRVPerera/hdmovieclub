@@ -6,6 +6,11 @@ export default defineConfig({
     // Keep the existing REACT_APP_API_KEY env var working (set in Netlify UI)
     envPrefix: ['VITE_', 'REACT_APP_'],
     server: {port: 3000},
+    test: {
+        environment: 'jsdom',
+        setupFiles: ['./src/test/setup.js'],
+        env: {REACT_APP_API_KEY: 'test-key'},
+    },
     build: {
         target: 'es2020',
         rollupOptions: {

@@ -9,7 +9,10 @@ export const Wrapper = styled.div`
   background: var(--clr-700);
   color: var(--clr-50);
 
-  Link {
+  .MuiBreadcrumbs-root,
+  .MuiBreadcrumbs-separator,
+  .MuiTypography-colorTextPrimary,
+  a {
     color: var(--clr-50);
   }
 `

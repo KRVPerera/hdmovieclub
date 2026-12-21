@@ -6,7 +6,9 @@ React single-page app over the TMDB API, hosted on Netlify (project `hdmovieclub
 
 - `netlify dev`: full local site with functions at <http://localhost:8888>. It pulls `REACT_APP_API_KEY` from the Netlify project, so no `.env` is needed. The folder must be linked (`netlify link --id 74ef5671-3421-4e0d-bd9d-24f0db02eb8b`).
 - `npm run dev`: Vite alone on port 3000. Functions don't run, so the Home movie grid fails; the trending bar still works if `.env.local` sets `REACT_APP_API_KEY`.
-- `npm run build`: production build to `dist/`. There is no test suite or linter; the build is the check.
+- `npm run build`: production build to `dist/`.
+- `npm test` (Vitest + Testing Library, `src/test/`), `npm run lint` (ESLint), `npm run check` (both). Netlify runs `npm run check` before every build, so a lint error or failing test blocks the deploy. Lint warnings don't block.
+- Page tests mock `src/API.js` with fixtures from `src/test/fixtures.js`. When fixing a bug, add a test that fails without the fix.
 
 ## Stack
 
@@ -23,5 +25,8 @@ React single-page app over the TMDB API, hosted on Netlify (project `hdmovieclub
 - Function responses are cached on Netlify's CDN for 1 hour (24 hours for single-movie data). A data change can take that long to show on the live site.
 - Assets that styled-components reference (e.g. background images) must be imported so Vite bundles them; a relative `url()` string inside a template literal breaks in production.
 - "Club mode" (the header switch) is global state in `src/Store.jsx`, persisted in the `hdMovieClubClubOnState` cookie. It swaps TMDB trending for the curated TMDB lists 7104814 (movies) and 7110171 (TV).
+- Hooks must never save or trust an empty/initial state in browser storage: React 18 runs effects twice in dev, and an empty cache entry gets read back as real data (this caused empty genre pills and a stuck spinner). Validate cached values and bump the key version (`.v2`, `.v3`) when the shape changes.
+- Derive values from loaded data during render (`useMemo`) rather than copying them into state in a later effect; React 18 batches updates, so the render in between sees stale state (this crashed the movie page).
+- Node 25+ ships its own `localStorage` global; `src/test/setup.js` replaces it with an in-memory one for tests.
 - The fetch hooks in `src/hooks/` also cache results in the browser: `sessionStorage` normally, `localStorage` in club mode (see `getExpiryTime` in `src/utils/utils.js`: 30 minutes in club mode, otherwise 1 day). Clear site storage when testing data changes, or old results will show.
 - `netlify.toml` `[dev]` must keep `targetPort = 3000` to match `vite.config.js`, or `netlify dev` hangs waiting on port 5173.

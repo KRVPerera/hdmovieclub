@@ -35,6 +35,11 @@ export const Content = styled.div`
     border-radius: 60px;
     color: var(--clr-50);
 
+    ::placeholder {
+      color: var(--clr-200);
+      opacity: 1;
+    }
+
     :focus {
       position: absolute;
       padding: 15px 0 0 10px;

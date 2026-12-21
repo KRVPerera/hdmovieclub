@@ -36,7 +36,7 @@ export const Content = styled.div`
 export const Text = styled.div`
   width: 100%;
   padding: 20px 40px;
-  color: var(--clr-100);
+  color: var(--clr-50);
   overflow: hidden;
 
   .rating-directors {
@@ -76,8 +76,8 @@ export const Text = styled.div`
     justify-content: center;
     max-width: 40px;
     width: 100%;
-    background: var(--clr-200);
-    color: var(--clr-800);
+    background: var(--clr-50);
+    color: var(--clr-900);
     font-weight: 800;
     border-radius: 50%;
     margin: 0 auto;
@@ -85,6 +85,6 @@ export const Text = styled.div`
   }
   
   a {
-    color: var(--clr-100);
+    color: var(--clr-50);
   }
 `

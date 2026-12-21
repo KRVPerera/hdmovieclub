@@ -78,7 +78,7 @@ YoutubeSlide.propTypes = {
 };
 
 CarouselVideo.propTypes = {
-    movieVideos: PropTypes.object,
+    movieVideos: PropTypes.array,
     loadingVideos: PropTypes.bool,
     errorVideos: PropTypes.bool
 };

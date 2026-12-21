@@ -6,7 +6,7 @@ export const Wrapper = styled.div`
   padding: 0 20px;
 
   h1 {
-    color: var(--clr-900);
+    color: var(--clr-50);
 
     @media screen and (max-width: 768px) {
       font-size: var(--fontBig);

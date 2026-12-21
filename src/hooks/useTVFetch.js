@@ -1,74 +1,83 @@
-import {useState, useEffect} from "react"
+import {useState, useEffect, useMemo} from "react"
 import API from "../API"
 
 // Helpers
 import {isPersistedState} from "../helpers";
+
+const cacheKey = id => "tv-v2-" + id
+
+// A cached entry is only usable if it holds a fully loaded tv
+const isComplete = (value, id) =>
+    Boolean(value && value.name && Array.isArray(value.actors) && String(value.id) === String(id))
 
 export const useTVFetch = tvId => {
     const [state, setState] = useState({})
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(false)
     const [searchTerm, setSearchTerm] = useState("")
-    const [actorList, setActorList] = useState({})
 
     useEffect(() => {
-        const fetchTV = async () => {
+        let cancelled = false
+
+        const fetchData = async () => {
             try {
                 setLoading(true)
                 setError(false)
 
-                const tv = await API.fetchTV(tvId)
-                const credits = await API.fetchTVCredits(tvId)
+                const [data, credits] = await Promise.all([
+                    API.fetchTV(tvId),
+                    API.fetchTVCredits(tvId),
+                ])
+                if (cancelled) return
+                if (!data || !data.name) throw new Error("Not found")
 
-                // Get directors only
-                const directors = credits.crew.filter(
-                    member => member.job === 'Director'
-                )
-
+                const crew = Array.isArray(credits && credits.crew) ? credits.crew : []
                 setState({
-                    ...tv,
-                    actors: credits.cast,
-                    directors
+                    ...data,
+                    actors: Array.isArray(credits && credits.cast) ? credits.cast : [],
+                    directors: crew.filter(member => member.job === 'Director'),
                 })
-
-                setLoading(false)
-
-            } catch (error) {
-                setError(true)
+            } catch (e) {
+                if (!cancelled) setError(true)
+            } finally {
+                if (!cancelled) setLoading(false)
             }
         }
 
         try {
-            const sessionState = isPersistedState("tv-" + tvId)
-            if (sessionState) {
-                setState(sessionState)
-                setActorList(sessionState.actors)
+            const cached = isPersistedState(cacheKey(tvId))
+            if (isComplete(cached, tvId)) {
+                setState(cached)
+                setError(false)
                 setLoading(false)
                 return
             }
-        } catch (error) {
-          sessionStorage.clear();
+        } catch (e) {
+            sessionStorage.removeItem(cacheKey(tvId))
         }
-        fetchTV()
+        fetchData()
+        return () => {
+            cancelled = true
+        }
     }, [tvId])
 
-    // write to session storage
+    // Save only complete data for the tv being shown
     useEffect(() => {
-        sessionStorage.setItem("tv-" + tvId, JSON.stringify(state))
+        if (!isComplete(state, tvId)) return
+        try {
+            sessionStorage.setItem(cacheKey(tvId), JSON.stringify(state))
+        } catch (e) {
+            // storage full: caching is optional
+        }
     }, [tvId, state])
 
-    useEffect(() => {
-        if (!state || !state.actors) {
-            return
-        }
-        if (searchTerm === "") {
-            setActorList(state.actors)
-        } else {
-            setActorList(state.actors.filter(
-                actor => actor.name.toUpperCase().includes(searchTerm.toUpperCase())
-            ))
-        }
-    }, [searchTerm, state])
+    // Derived during render, so it is always a list (never stale or an object)
+    const actorList = useMemo(() => {
+        const actors = Array.isArray(state.actors) ? state.actors : []
+        if (!searchTerm) return actors
+        const term = searchTerm.toUpperCase()
+        return actors.filter(actor => actor.name && actor.name.toUpperCase().includes(term))
+    }, [state.actors, searchTerm])
 
     return {state, loading, error, setSearchTerm, actorList}
 }

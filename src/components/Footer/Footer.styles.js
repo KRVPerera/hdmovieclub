@@ -14,5 +14,13 @@ export const Content = styled.div`
   padding-top: 10px;
   margin: 0 auto;
   color: var(--clr-50);
+
+  a {
+    color: var(--clr-100);
+  }
+
+  a:hover {
+    color: var(--white);
+  }
   `;
 

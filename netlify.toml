@@ -1,6 +1,7 @@
 [build]
   publish = "dist"
-  command = "npm run build"
+  # Lint errors or failing tests stop the deploy; the live site stays as it was
+  command = "npm run check && npm run build"
   functions = "netlify/functions"
 
 [build.environment]

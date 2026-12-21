@@ -4,45 +4,55 @@ import API from "../API"
 // Helpers
 import {isPersistedState} from "../helpers";
 
+const cacheKey = id => "movieVideos-v2-" + id
+
 export const useMovieVideosFetch = movieId => {
-    const [movieVideos, setMovieVideos] = useState({})
+    const [movieVideos, setMovieVideos] = useState([])
     const [loadingVideos, setLoadingVideos] = useState(true)
     const [errorVideos, setErrorVideos] = useState(false)
 
     useEffect(() => {
+        let cancelled = false
+
         const fetchMovieVideos = async () => {
             try {
                 setLoadingVideos(true)
                 setErrorVideos(false)
 
                 const videos = await API.fetchMovieVideos(movieId)
-                // videos.results = videos.results.filter(data => data.site === 'YouTube' && (data.type === 'Trailer' || data.type === 'Teaser'))
-                videos.results = videos.results.filter(data => data.site === 'YouTube' && data.type === 'Trailer')
-                setMovieVideos(videos.results)
-                setLoadingVideos(false)
-
+                if (cancelled) return
+                const trailers = (Array.isArray(videos && videos.results) ? videos.results : [])
+                    .filter(data => data.site === 'YouTube' && data.type === 'Trailer')
+                setMovieVideos(trailers)
+                try {
+                    sessionStorage.setItem(cacheKey(movieId), JSON.stringify(trailers))
+                } catch (e) {
+                    // caching is optional
+                }
             } catch (error) {
-                setErrorVideos(true)
+                if (!cancelled) setErrorVideos(true)
+            } finally {
+                if (!cancelled) setLoadingVideos(false)
             }
         }
 
         try {
-            const videos = isPersistedState("movieVideos-" + movieId)
-            if (videos) {
-                setMovieVideos(videos)
+            const cached = isPersistedState(cacheKey(movieId))
+            if (Array.isArray(cached)) {
+                setMovieVideos(cached)
+                setErrorVideos(false)
                 setLoadingVideos(false)
                 return
             }
         } catch (error) {
-            sessionStorage.clear();
+            sessionStorage.removeItem(cacheKey(movieId))
         }
+        setMovieVideos([])
         fetchMovieVideos()
+        return () => {
+            cancelled = true
+        }
     }, [movieId])
-
-    // write to session storage
-    useEffect(() => {
-        sessionStorage.setItem("movieVideos-" + movieId, JSON.stringify(movieVideos))
-    }, [movieId, movieVideos])
 
     return {movieVideos, loadingVideos, errorVideos}
 }

@@ -24,10 +24,7 @@ const TV = () => {
     const {state: tv, loading, error, setSearchTerm, actorList} = useTVFetch(tvId)
 
     if (loading) return <Spinner/>
-    if (error) return <div>Something went wrong...</div>
-    if (!tv.name || !tv.actors) {
-        sessionStorage.removeItem("tv-" + tvId);
-        sessionStorage.clear();
+    if (error || !tv.name) {
         return (
             <>
                 <BreadCrumb movieTitle={"Unknown"}/>
