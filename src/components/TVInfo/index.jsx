@@ -7,6 +7,7 @@ import Thumb from '../Thumb'
 
 // Config
 import {IMAGE_BASE_URL, POSTER_SIZE} from "../../config"
+import {parseDateOnly} from "../../utils/utils"
 
 // Image
 import NoImage from '../../images/no_image.jpg'
@@ -18,7 +19,7 @@ import IMDBMovie from "../IMDBMovie";
 
 const TVInfo = ({tv}) => {
 
-    let date = new Date(tv.first_air_date);
+    let date = parseDateOnly(tv.first_air_date);
     let longDate = date.toLocaleString('en-us', {day: 'numeric', year: 'numeric', month: 'short'});
     let tvYear = date.toLocaleString('en-us', {year: 'numeric'});
 
@@ -90,7 +91,7 @@ const TVInfo = ({tv}) => {
                             <div>{tv.number_of_seasons} seasons / {tv.number_of_episodes} episodes</div>
                         </div>
 
-                        {longDate > 0 &&
+                        {longDate &&
                             <div className="item">
                                 <h3>FIRST AIR DATE</h3>
                                 <div>{longDate}</div>
@@ -110,4 +111,3 @@ TVInfo.propTypes = {
 }
 
 export default TVInfo
-

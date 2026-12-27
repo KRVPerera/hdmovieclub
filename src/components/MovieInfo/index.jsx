@@ -6,6 +6,7 @@ import IMDBMovie from '../IMDBMovie'
 
 // Config
 import {IMAGE_BASE_URL, POSTER_SIZE} from "../../config"
+import {parseDateOnly} from "../../utils/utils"
 
 // Image
 import NoImage from '../../images/no_image.jpg'
@@ -17,7 +18,7 @@ import Chip from "@material-ui/core/Chip";
 
 const MovieInfo = ({movie}) => {
 
-    let date = new Date(movie.release_date);
+    let date = parseDateOnly(movie.release_date);
     let longMonth = date.toLocaleString('en-us', {day: 'numeric', year: 'numeric', month: 'short'});
     let movieYear = date.toLocaleString('en-us', {year: 'numeric'});
 
@@ -103,4 +104,3 @@ MovieInfo.propTypes = {
 }
 
 export default MovieInfo
-
