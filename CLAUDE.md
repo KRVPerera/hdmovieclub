@@ -31,6 +31,7 @@ React single-page app over the TMDB API, hosted on Netlify (project `hdmovieclub
 - Filters live in the URL, and every hook preserves the other params when it writes one (`useGenreParam`, `useRangeParam`):
   - Movies: `?q=` (search), `?genre=28,16` (TMDB genre ids; a movie must have all of them), `?rating=PG..R`, `?years=1990..2010`.
   - Trending bar: `?tvgenre=18,80`, `?tvrating=TV-PG..TV-MA`, `?tvyears=2000..2020`. TV show page genre pills link to `/?tvgenre=<id>`.
+  - The sliders are folded behind an "Age & year" pill (`RangeFilters`) to save space on mobile; active ranges show as removable pills while folded. Tests must open it before looking for sliders.
   - A range covering the whole slider is removed from the URL. Rating steps and years are in `src/utils/filterOptions.js`.
   - Without a search, `search-movie` and `discover-tv` use TMDB discover (`with_genres`, comma = all; US `certification.gte/lte`; release/first-air date ranges). `netlify/lib/filters.js` validates the range params.
   - TMDB search and the club lists have no certifications: genre and year are filtered client-side there, and the age slider is disabled with a note.

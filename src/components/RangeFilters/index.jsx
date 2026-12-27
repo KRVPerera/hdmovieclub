@@ -1,8 +1,12 @@
-import React, {useEffect, useId, useState} from 'react'
+import React, {useEffect, useId, useRef, useState} from 'react'
 import PropTypes from 'prop-types'
+import Chip from '@material-ui/core/Chip'
 import Slider from '@material-ui/core/Slider'
 
-import {Wrapper, Field} from './RangeFilters.styles'
+import {Wrapper, Bar, Panel, Field} from './RangeFilters.styles'
+
+// "PG – R", or just "PG" when both ends are the same
+const rangeText = (steps, [lo, hi]) => lo === hi ? steps[lo] : `${steps[lo]} – ${steps[hi]}`
 
 /**
  * One two-handle slider over an ordered list of steps. The handles move freely
@@ -17,8 +21,7 @@ const RangeSlider = ({label, steps, indexes, onChange, marks, disabledNote}) => 
 
     const last = steps.length - 1
     const isFull = value[0] === 0 && value[1] === last
-    const text = isFull ? 'Any' : value[0] === value[1]
-        ? steps[value[0]] : `${steps[value[0]]} – ${steps[value[1]]}`
+    const text = isFull ? 'Any' : rangeText(steps, value)
     const id = useId()
 
     return (
@@ -76,28 +79,76 @@ const yearMarks = years => {
 }
 
 /**
- * Side-by-side range sliders for age rating and year.
+ * Age rating and year sliders, folded behind one small pill so they take a single
+ * line until needed. While folded, each active range shows as a pill that removes it.
  * `age` and `years` come from useRangeParam.
  */
-const RangeFilters = ({ageSteps, age, yearSteps, years, yearLabel = 'Year', ageNote, label = 'Filter by range'}) => (
-    <Wrapper role="group" aria-label={label}>
-        <RangeSlider
-            label="Age rating"
-            steps={ageSteps}
-            indexes={age.indexes}
-            onChange={age.set}
-            marks={ageSteps.map((rating, i) => ({value: i, label: rating}))}
-            disabledNote={ageNote}
-        />
-        <RangeSlider
-            label={yearLabel}
-            steps={yearSteps}
-            indexes={years.indexes}
-            onChange={years.set}
-            marks={yearMarks(yearSteps)}
-        />
-    </Wrapper>
-)
+const RangeFilters = ({ageSteps, age, yearSteps, years, yearLabel = 'Year', ageNote, label = 'Filter by range'}) => {
+    const [open, setOpen] = useState(false)
+    const toggleRef = useRef(null)
+    const panelId = useId()
+
+    const activeRanges = [
+        {name: 'Age rating', steps: ageSteps, range: age, shown: age.active && !ageNote},
+        {name: yearLabel, steps: yearSteps, range: years, shown: years.active},
+    ].filter(({shown}) => shown)
+
+    // The pill disappears once its range is cleared, so keep keyboard focus nearby
+    const remove = range => {
+        range.clear()
+        toggleRef.current?.focus()
+    }
+
+    return (
+        <Wrapper role="group" aria-label={label}>
+            <Bar>
+                <Chip
+                    ref={toggleRef}
+                    label={<>Age &amp; year <span aria-hidden="true">{open ? '▴' : '▾'}</span></>}
+                    clickable
+                    size="small"
+                    aria-expanded={open}
+                    aria-controls={open ? panelId : undefined}
+                    className="range-chip"
+                    onClick={() => setOpen(!open)}
+                />
+                {!open && activeRanges.map(({name, steps, range}) => {
+                    const text = rangeText(steps, range.indexes)
+                    return (
+                        <Chip
+                            key={name}
+                            label={<>{text} <span aria-hidden="true">✕</span></>}
+                            clickable
+                            size="small"
+                            aria-label={`Remove ${name} filter: ${text}`}
+                            className="range-chip range-chip-active"
+                            onClick={() => remove(range)}
+                        />
+                    )
+                })}
+            </Bar>
+            {open && (
+                <Panel id={panelId}>
+                    <RangeSlider
+                        label="Age rating"
+                        steps={ageSteps}
+                        indexes={age.indexes}
+                        onChange={age.set}
+                        marks={ageSteps.map((rating, i) => ({value: i, label: rating}))}
+                        disabledNote={ageNote}
+                    />
+                    <RangeSlider
+                        label={yearLabel}
+                        steps={yearSteps}
+                        indexes={years.indexes}
+                        onChange={years.set}
+                        marks={yearMarks(yearSteps)}
+                    />
+                </Panel>
+            )}
+        </Wrapper>
+    )
+}
 
 RangeFilters.propTypes = {
     ageSteps: PropTypes.arrayOf(PropTypes.string).isRequired,
