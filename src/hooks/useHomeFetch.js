@@ -152,7 +152,7 @@ export const useHomeFetch = () => {
             setState(prevState => ({
                 ...movies,
                 query: term,
-                genre: genreId,
+                genre: filterKey, // tag the results with the full cache key, including ranges
                 club: clubOnState,
                 results: page > 1 ? [...prevState.results, ...movies.results] : [...movies.results],
             }))
