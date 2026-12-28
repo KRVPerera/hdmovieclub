@@ -1,6 +1,7 @@
 import React from 'react'
 import {describe, it, expect, vi, beforeEach} from 'vitest'
-import {screen, within} from '@testing-library/react'
+import {fireEvent, screen, within} from '@testing-library/react'
+import {Route, Routes, useNavigate} from 'react-router-dom'
 import API from '../API'
 import Home from '../components/Home'
 import {renderRoute} from './render'
@@ -18,6 +19,11 @@ vi.mock('../API', () => ({
 }))
 
 const renderHome = (url = '/') => renderRoute(url, '/', <Home/>)
+
+const MovieDetailStub = () => {
+    const navigate = useNavigate()
+    return <button onClick={() => navigate(-1)}>Back to results</button>
+}
 
 describe('Home page', () => {
     beforeEach(() => {
@@ -62,6 +68,34 @@ describe('Home page', () => {
         }))
         renderHome()
         expect(await screen.findByAltText(/Trending 1/)).toBeInTheDocument()
+    })
+
+    it.each([
+        '/',
+        '/?genre=28',
+        '/?rating=PG..R&years=1990..2010',
+        '/?genre=28&rating=PG..R&years=1990..2010',
+    ])('restores loaded pages after opening a movie and going back to %s', async url => {
+        API.fetchMovies.mockImplementation((_term, page) => Promise.resolve({
+            page, total_pages: 2, total_results: 2,
+            results: [{...popular.results[0], id: page, title: `Page ${page} movie`}],
+        }))
+        renderRoute(url, '*', (
+            <Routes>
+                <Route path="/" element={<Home/>}/>
+                <Route path="/movie/:movieId" element={<MovieDetailStub/>}/>
+            </Routes>
+        ))
+
+        await screen.findByAltText(/Page 1 movie/)
+        fireEvent.click(screen.getByRole('button', {name: 'Load More'}))
+        const secondPoster = await screen.findByAltText(/Page 2 movie/)
+        fireEvent.click(secondPoster.closest('a'))
+        fireEvent.click(await screen.findByRole('button', {name: 'Back to results'}))
+
+        await screen.findByAltText(/Page 1 movie/)
+        expect(screen.getByAltText(/Page 2 movie/)).toBeInTheDocument()
+        expect(API.fetchMovies.mock.calls.map(([, page]) => page)).toEqual([1, 2])
     })
 
     // Regression: Back from a movie lost the search
