@@ -3,7 +3,9 @@ import {useSearchParams} from "react-router-dom"
 
 // Parse "28,16" into unique numeric ids, in the order they were picked
 export const parseGenres = value =>
-    [...new Set((value || '').split(',').filter(id => /^\d+$/.test(id)))]
+    [...new Set((value || '').split(',')
+        .filter(id => /^\d+$/.test(id))
+        .map(id => id.replace(/^0+/, '') || '0'))]
 
 // `genre` is a comma-separated list of ids; an item must have every one of them
 export const hasAllGenres = (item, genre) =>
